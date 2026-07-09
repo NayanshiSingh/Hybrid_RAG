@@ -1,0 +1,7 @@
+google-genai
+pypdf
+numpy
+python-dotenv
+sentence-transformer
+python-docx
+pinecone

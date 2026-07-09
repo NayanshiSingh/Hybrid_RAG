@@ -1,0 +1,5 @@
+.env
+log.txt
+myvenv/
+model_cache/
+__pycache__/
