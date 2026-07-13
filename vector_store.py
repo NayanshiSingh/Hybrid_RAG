@@ -2,7 +2,7 @@ from models import SearchResult, VectorRecord, Chunk
 from pinecone import Pinecone
 from config import config
 from pinecone import ServerlessSpec
-from typing import List
+from typing import List, Any
 
 
 
@@ -37,6 +37,32 @@ class VectorStore:
                 ),
             )
 
+    # Common Unicode → ASCII replacements (covers smart quotes, dashes, ellipsis, etc.)
+    _UNICODE_REPLACEMENTS = {
+        '\u2013': '-',   # en-dash
+        '\u2014': '--',  # em-dash
+        '\u2018': "'",   # left single quotation mark
+        '\u2019': "'",   # right single quotation mark
+        '\u201c': '"',   # left double quotation mark
+        '\u201d': '"',   # right double quotation mark
+        '\u2026': '...', # horizontal ellipsis
+        '\u00a0': ' ',   # non-breaking space
+    }
+
+    def _sanitize_text(self, text: str) -> str:
+        """Replace non-Latin-1 Unicode characters with ASCII equivalents."""
+        for char, replacement in self._UNICODE_REPLACEMENTS.items():
+            text = text.replace(char, replacement)
+        # Fallback: drop any remaining non-Latin-1 characters
+        return text.encode('latin-1', errors='replace').decode('latin-1')
+
+    def _sanitize_metadata(self, metadata: dict) -> dict:
+        """Recursively sanitize all string values in a metadata dict."""
+        return {
+            k: self._sanitize_text(v) if isinstance(v, str) else v
+            for k, v in metadata.items()
+        }
+
     def upsert(self, vectors: List[VectorRecord]):
         """
         Upsert a list of vectors into the Pinecone index.
@@ -45,8 +71,8 @@ class VectorStore:
         pinecone_vectors = [
             {
                 "id": vector.id,
-                "values": vector.values,
-                "metadata": vector.metadata.model_dump(),
+                "values": vector.values.tolist() if hasattr(vector.values, "tolist") else list(vector.values),
+                "metadata": self._sanitize_metadata(vector.metadata.model_dump()),
             }
             for vector in vectors
         ]
@@ -69,7 +95,7 @@ class VectorStore:
         # Perform the query
         try:
             response = self.index.query(
-                vector=query_vector,
+                vector=query_vector.tolist() if hasattr(query_vector, "tolist") else list(query_vector),
                 top_k=top_k,
                 include_metadata=True,
             )

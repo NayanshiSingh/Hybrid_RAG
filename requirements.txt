@@ -2,6 +2,6 @@ google-genai
 pypdf
 numpy
 python-dotenv
-sentence-transformer
+sentence-transformers>=5.0.0
 python-docx
 pinecone

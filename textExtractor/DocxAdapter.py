@@ -1,5 +1,5 @@
 from docx import Document
-from textExtractor.iTextExtractor import TextExtractor
+from .iTextExtractor import TextExtractor
 
 
 class DocxAdapter(TextExtractor):

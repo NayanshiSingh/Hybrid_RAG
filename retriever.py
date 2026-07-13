@@ -49,11 +49,4 @@ class Retriever:
 
         query_embedding = self.embed_query(query)
 
-        chunks = self.vector_store.search(
-            query_embedding=query_embedding,
-            top_k=top_k,
-        )
-
-        search_results = [self._create_search_result(chunk, score) for chunk, score in chunks]
-
-        return search_results
+        return self.vector_store.search(query_embedding, top_k=top_k)

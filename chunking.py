@@ -1,11 +1,13 @@
+from config import config
 import re
 
 from models import Chunk
 
 class Chunker:
-    def __init__(self, chunk_size: int = 1000):
-          self.chunk_size = chunk_size
-    
+    def __init__(self):
+        pass
+
+
     def _sanitize_source(self, source: str) -> str:
         """
         Convert a filename into a clean identifier.
@@ -44,24 +46,27 @@ class Chunker:
     
 
 
-    def fixed(self, text: str, source: str = "unknown") -> list[Chunk]:
+    def fixed(self, text: str, chunk_size:int = None, source: str = "unknown") -> list[Chunk]:
         """
         Fixed-size chunking.
         """
         chunks = []
 
+        if chunk_size is None:
+            chunk_size = config.chunk_size
+
         for chunk_number, start in enumerate(
-            range(0, len(text), self.chunk_size)
+            range(0, len(text), chunk_size)
         ):
-            end = min(start + self.chunk_size, len(text))
+            end = min(start + chunk_size, len(text))
 
             chunks.append(
                 self._create_chunk(
                     text=text[start:end],
                     source=source,
                     chunk_number=chunk_number,
-                    start=start,
-                    end=end,
+                    start_char=start,
+                    end_char=end,
                 )
             )
 
@@ -70,14 +75,21 @@ class Chunker:
     def overlap(
         self,
         text: str,
-        overlap_size: int = 100,
+        chunk_size: int = None,
+        overlap_size: int = None,
         source: str = "unknown",
     ) -> list[Chunk]:
         """
         Fixed-size chunking with overlap.
         """
 
-        if overlap_size >= self.chunk_size:
+        if chunk_size is None:
+            chunk_size = config.chunk_size
+
+        if overlap_size is None:
+            overlap_size = config.chunk_overlap
+        
+        if overlap_size >= chunk_size:
             raise ValueError(
                 "overlap_size must be smaller than chunk_size."
             )
@@ -89,19 +101,19 @@ class Chunker:
 
         while start < len(text):
 
-            end = min(start + self.chunk_size, len(text))
+            end = min(start + chunk_size, len(text))
 
             chunks.append(
                 self._create_chunk(
                     text=text[start:end],
                     source=source,
                     chunk_number=chunk_number,
-                    start=start,
-                    end=end,
+                    start_char=start,
+                    end_char=end,
                 )
             )
 
-            start += self.chunk_size - overlap_size
+            start += chunk_size - overlap_size
             chunk_number += 1
 
         return chunks

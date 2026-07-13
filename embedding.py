@@ -1,6 +1,7 @@
 from sentence_transformers import SentenceTransformer
 from contextlib import asynccontextmanager
 import os
+from config import config
 
 MODEL_CACHE_DIR = os.path.join(os.path.dirname(__file__), "model_cache")
 
@@ -19,7 +20,7 @@ class ModelManager:
         if self._model is None:
             if not os.path.exists(MODEL_CACHE_DIR):   
                 print("Model cache not found. Downloading model...")
-                self._model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+                self._model = SentenceTransformer(config.embedding_model)
                 self._model.save(MODEL_CACHE_DIR)
                 print(f"Loading model from {MODEL_CACHE_DIR}...")
             else:
@@ -33,6 +34,28 @@ class ModelManager:
 
 # Create singleton instance
 _model_manager = ModelManager()
+
+
+class EmbeddingModel:
+    """Public interface for generating embeddings.
+    
+    Wraps the ModelManager singleton so callers can simply do:
+        model = EmbeddingModel()
+        embeddings = model.encode(texts)
+    """
+
+    def encode(self, texts: list[str]):
+        """Encode a list of texts into embeddings.
+        
+        Args:
+            texts: List of strings to embed.
+            
+        Returns:
+            numpy.ndarray of shape (len(texts), embedding_dim).
+        """
+        model = _model_manager.get_model()
+        embeddings = model.encode(texts)
+        return embeddings
 
 @asynccontextmanager
 async def model_context():
@@ -49,7 +72,7 @@ async def model_context():
 def get_embeddings(texts):
     """Get embeddings for texts using locally cached model."""
     model = _model_manager.get_model()
-    embeddings = model.encode(inputs=texts)
+    embeddings = model.encode(texts)
     print(f"Embeddings: {embeddings}")
     print(f"Embeddings shape: {embeddings.shape}")
     return embeddings
